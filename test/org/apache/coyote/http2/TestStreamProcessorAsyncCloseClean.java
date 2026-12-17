@@ -126,12 +126,12 @@ public class TestStreamProcessorAsyncCloseClean extends Http2TestBase {
     public void testDataExceedingContentLengthAfterCloseCleanWhileAsync() throws Exception {
         startCloseCleanAsyncRequest();
 
-        // contentLength is 1000
+        // contentLength is 1000. In this version exceeding the declared content length is a connection error so the
+        // server sends GOAWAY and closes the connection. Closing the connection must still clean up the processor.
         sendData(3, 1001);
-        readUntil("3-RST-");
+        readUntil("0-Goaway-[3]-[" + Http2Error.PROTOCOL_ERROR.getCode() + "]-[");
 
         assertStreamErrorCleanedUp();
-        assertConnectionUsable(5);
     }
 
 
