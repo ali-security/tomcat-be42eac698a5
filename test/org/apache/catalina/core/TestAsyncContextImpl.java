@@ -59,7 +59,6 @@ import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 
 import org.junit.Assert;
-import org.junit.Ignore;
 import org.junit.Test;
 
 import static org.apache.catalina.startup.SimpleHttpClient.CRLF;
@@ -2719,8 +2718,6 @@ public class TestAsyncContextImpl extends TomcatBaseTest {
      * As above but the caller is the container thread that is processing the request so the exception propagates out
      * of the application and is handled in the usual way.
      */
-    @Ignore("Needs the CVE-2026-101356 AsyncStateMachine fix (absent in 10.1.54): an exception on the container " +
-            "thread after startAsync() leaves the request in MUST_ERROR and no response is sent")
     @Test
     public void testAsyncDispatchNoArgFailureContainerThread() throws Exception {
         AsyncDispatchNoArgFailureServlet servlet = new AsyncDispatchNoArgFailureServlet(true);
@@ -3056,8 +3053,6 @@ public class TestAsyncContextImpl extends TomcatBaseTest {
     }
 
 
-    @Ignore("Needs the CVE-2026-101356 AsyncStateMachine fix (absent in 10.1.54): an exception on the container " +
-            "thread after startAsync() leaves the request in MUST_ERROR and no response is sent")
     @Test
     public void testAsyncDispatchEncodedSolidusDecodeContextReject() throws Exception {
         // The path used for the dispatch starts with an encoded solidus which the context rejects
@@ -3067,8 +3062,6 @@ public class TestAsyncContextImpl extends TomcatBaseTest {
     }
 
 
-    @Ignore("Needs the CVE-2026-101356 AsyncStateMachine fix (absent in 10.1.54): an exception on the container " +
-            "thread after startAsync() leaves the request in MUST_ERROR and no response is sent")
     @Test
     public void testAsyncDispatchEncodedSolidusDecodeContextPassThrough() throws Exception {
         // The encoded solidus is not decoded so the path used for the dispatch does not start with a '/'
@@ -3117,8 +3110,6 @@ public class TestAsyncContextImpl extends TomcatBaseTest {
     }
 
 
-    @Ignore("Needs the CVE-2026-101356 AsyncStateMachine fix (absent in 10.1.54): an exception on the container " +
-            "thread after startAsync() leaves the request in MUST_ERROR and no response is sent")
     @Test
     public void testAsyncDispatchEncodedReverseSolidusDecodeContextReject() throws Exception {
         doTestAsyncDispatchPaths(new String[][] { { "/test%5csemicolon%5cfoo", "/foo|/foo" } }, "reject", "decode",

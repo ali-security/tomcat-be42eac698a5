@@ -45,6 +45,8 @@ public class OpenSSLLifecycleListener implements LifecycleListener {
 
     protected static final Object lock = new Object();
 
+    private String FIPSMode = "off";
+
     public static boolean isAvailable() {
         // https://bz.apache.org/bugzilla/show_bug.cgi?id=48613
         if (OpenSSLStatus.isInstanceCreated()) {
@@ -90,6 +92,7 @@ public class OpenSSLLifecycleListener implements LifecycleListener {
                 try {
                     if (!JreCompat.isJre22Available()) {
                         log.info(sm.getString("openssllistener.java22"));
+                        checkFIPSMode();
                         OpenSSLStatus.setInitialized(true);
                         return;
                     }
@@ -103,12 +106,9 @@ public class OpenSSLLifecycleListener implements LifecycleListener {
                         log.error(sm.getString("openssllistener.sslInit"), throwable);
                         initError = true;
                     }
-                    // Failure to initialize FIPS mode is fatal
-                    if (!(null == getFIPSMode() || "off".equalsIgnoreCase(getFIPSMode())) && !isFIPSModeActive()) {
-                        String errorMessage = sm.getString("openssllistener.initializeFIPSFailed");
-                        Error e = new Error(errorMessage);
-                        // Log here, because thrown error might be not logged
-                        log.fatal(errorMessage, e);
+                    try {
+                        checkFIPSMode();
+                    } catch (Error e) {
                         initError = true;
                         throw e;
                     }
@@ -129,6 +129,18 @@ public class OpenSSLLifecycleListener implements LifecycleListener {
             }
         }
 
+    }
+
+
+    private void checkFIPSMode() {
+        // Failure to initialize FIPS mode is fatal
+        if (!(null == getFIPSMode() || "off".equalsIgnoreCase(getFIPSMode())) && !isFIPSModeActive()) {
+            String errorMessage = sm.getString("openssllistener.initializeFIPSFailed");
+            Error e = new Error(errorMessage);
+            // Log here, because thrown error might be not logged
+            log.fatal(errorMessage, e);
+            throw e;
+        }
     }
 
 
@@ -200,20 +212,11 @@ public class OpenSSLLifecycleListener implements LifecycleListener {
     }
 
     public String getFIPSMode() {
-        if (JreCompat.isJre22Available()) {
-            try {
-                Class<?> openSSLLibraryClass =
-                        Class.forName("org.apache.tomcat.util.net.openssl.panama.OpenSSLLibrary");
-                return (String) openSSLLibraryClass.getMethod("getFIPSMode").invoke(null);
-            } catch (Throwable t) {
-                Throwable throwable = ExceptionUtils.unwrapInvocationTargetException(t);
-                ExceptionUtils.handleThrowable(throwable);
-            }
-        }
-        return null;
+        return FIPSMode;
     }
 
     public void setFIPSMode(String FIPSMode) {
+        this.FIPSMode = FIPSMode;
         if (JreCompat.isJre22Available()) {
             try {
                 Class<?> openSSLLibraryClass =

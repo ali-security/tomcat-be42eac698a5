@@ -60,6 +60,37 @@ public class TestOpenSSLLifecycleListener {
 
 
     @Test
+    public void testFIPSModeDefault() {
+        OpenSSLLifecycleListener listener = new OpenSSLLifecycleListener();
+        Assert.assertEquals("off", listener.getFIPSMode());
+    }
+
+
+    @Test
+    public void testFIPSModeRequested() {
+        StandardServer server = new StandardServer();
+        OpenSSLLifecycleListener listener = new OpenSSLLifecycleListener();
+        listener.setFIPSMode("on");
+
+        Assert.assertEquals("on", listener.getFIPSMode());
+
+        boolean initFailed = false;
+        boolean fipsModeActive = false;
+        try {
+            listener.lifecycleEvent(new LifecycleEvent(server, Lifecycle.BEFORE_INIT_EVENT, null));
+            fipsModeActive = listener.isFIPSModeActive();
+        } catch (Error e) {
+            initFailed = true;
+        } finally {
+            listener.lifecycleEvent(new LifecycleEvent(server, Lifecycle.AFTER_DESTROY_EVENT, null));
+        }
+
+        Assert.assertTrue("FIPS mode was requested but is not active and initialization did not fail",
+                initFailed || fipsModeActive);
+    }
+
+
+    @Test
     public void testFIPSRequestedButNotActiveThrowsError() {
         TesterOpenSSLLifecycleListener listener = new TesterOpenSSLLifecycleListener("on", false);
         StandardServer server = new StandardServer();
